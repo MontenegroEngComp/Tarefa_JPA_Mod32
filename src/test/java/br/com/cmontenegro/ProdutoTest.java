@@ -110,6 +110,17 @@ public class ProdutoTest {
         assertEquals(2, produtoDao.buscarTodos().size());
     }
 
+    @Test
+    public void excluirDuasVezes() {
+        Produto produto = criarProduto("A1", "Teclado", "120.00");
+        criarProduto("A2", "Mouse", "59.90");
+
+        produtoDao.excluir(produto);
+        produtoDao.excluir(produto);
+
+        assertEquals(1, produtoDao.buscarTodos().size());
+    }
+
     private Produto criarProduto(String codigo, String nome, String valor) {
         return produtoDao.cadastrar(novoProduto(codigo, nome, valor));
     }

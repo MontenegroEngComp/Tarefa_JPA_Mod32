@@ -34,7 +34,10 @@ public class ProdutoDao implements IProdutoDao {
     @Override
     public void excluir(Produto produto) {
         executar(entityManager -> {
-            entityManager.remove(entityManager.merge(produto));
+            Produto produtoBD = entityManager.find(Produto.class, produto.getId());
+            if (produtoBD != null) {
+                entityManager.remove(produtoBD);
+            }
             return null;
         });
     }
