@@ -2,86 +2,66 @@ package br.com.cmontenegro.dao;
 
 import br.com.cmontenegro.domain.Produto;
 import java.util.List;
+import java.util.function.Function;
 import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
 
 public class ProdutoDao implements IProdutoDao {
 
     @Override
     public Produto cadastrar(Produto produto) {
-        EntityManagerFactory entityManagerFactory =
-                Persistence.createEntityManagerFactory("ExemploJPA");
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-
-        entityManager.getTransaction().begin();
-        entityManager.persist(produto);
-        entityManager.getTransaction().commit();
-
-        entityManager.close();
-        entityManagerFactory.close();
-        return produto;
+        return executar(entityManager -> {
+            entityManager.persist(produto);
+            return produto;
+        });
     }
 
     @Override
     public Produto buscarPorId(Long id) {
-        EntityManagerFactory entityManagerFactory =
-                Persistence.createEntityManagerFactory("ExemploJPA");
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-
-        Produto produto = entityManager.find(Produto.class, id);
-
-        entityManager.close();
-        entityManagerFactory.close();
-        return produto;
+        return executar(entityManager -> entityManager.find(Produto.class, id));
     }
 
     @Override
     public Produto alterar(Produto produto) {
-        // Sem esta conferência, o merge cadastraria um produto novo.
-        if (produto.getId() == null || buscarPorId(produto.getId()) == null) {
-            throw new IllegalArgumentException("Para alterar, use um produto que está no banco");
-        }
-        EntityManagerFactory entityManagerFactory =
-                Persistence.createEntityManagerFactory("ExemploJPA");
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-
-        entityManager.getTransaction().begin();
-        produto = entityManager.merge(produto);
-        entityManager.getTransaction().commit();
-
-        entityManager.close();
-        entityManagerFactory.close();
-        return produto;
+        return executar(entityManager -> {
+            // Sem esta conferência, o merge cadastraria um produto novo.
+            if (produto.getId() == null || entityManager.find(Produto.class, produto.getId()) == null) {
+                throw new IllegalArgumentException("Para alterar, use um produto que está no banco");
+            }
+            return entityManager.merge(produto);
+        });
     }
 
     @Override
     public void excluir(Produto produto) {
-        EntityManagerFactory entityManagerFactory =
-                Persistence.createEntityManagerFactory("ExemploJPA");
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-
-        entityManager.getTransaction().begin();
-        produto = entityManager.merge(produto);
-        entityManager.remove(produto);
-        entityManager.getTransaction().commit();
-
-        entityManager.close();
-        entityManagerFactory.close();
+        executar(entityManager -> {
+            entityManager.remove(entityManager.merge(produto));
+            return null;
+        });
     }
 
     @Override
     public List<Produto> buscarTodos() {
-        EntityManagerFactory entityManagerFactory =
-                Persistence.createEntityManagerFactory("ExemploJPA");
-        EntityManager entityManager = entityManagerFactory.createEntityManager();
-
-        List<Produto> lista = entityManager
+        return executar(entityManager -> entityManager
                 .createQuery("SELECT p FROM Produto p ORDER BY p.id", Produto.class)
-                .getResultList();
+                .getResultList());
+    }
 
-        entityManager.close();
-        entityManagerFactory.close();
-        return lista;
+    // Faz a operação dentro de uma transação. Se algo falhar, desfaz tudo.
+    // O EntityManager é fechado nos dois casos.
+    private <T> T executar(Function<EntityManager, T> operacao) {
+        EntityManager entityManager = JpaUtil.criarEntityManager();
+        try {
+            entityManager.getTransaction().begin();
+            T resultado = operacao.apply(entityManager);
+            entityManager.getTransaction().commit();
+            return resultado;
+        } catch (RuntimeException e) {
+            if (entityManager.getTransaction().isActive()) {
+                entityManager.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            entityManager.close();
+        }
     }
 }

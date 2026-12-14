@@ -10,6 +10,7 @@ import br.com.cmontenegro.dao.ProdutoDao;
 import br.com.cmontenegro.domain.Produto;
 import java.math.BigDecimal;
 import java.util.List;
+import javax.persistence.PersistenceException;
 import org.junit.After;
 import org.junit.Test;
 
@@ -97,6 +98,16 @@ public class ProdutoTest {
 
         assertThrows(IllegalArgumentException.class, () -> produtoDao.alterar(produto));
         assertEquals(0, produtoDao.buscarTodos().size());
+    }
+
+    @Test
+    public void codigoRepetidoNaoAtrapalhaOProximoCadastro() {
+        criarProduto("A1", "Teclado", "120.00");
+
+        assertThrows(PersistenceException.class, () -> criarProduto("A1", "Mouse", "59.90"));
+
+        criarProduto("A2", "Mouse", "59.90");
+        assertEquals(2, produtoDao.buscarTodos().size());
     }
 
     private Produto criarProduto(String codigo, String nome, String valor) {
