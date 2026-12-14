@@ -3,6 +3,7 @@ package br.com.cmontenegro;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 import br.com.cmontenegro.dao.IProdutoDao;
 import br.com.cmontenegro.dao.ProdutoDao;
@@ -79,6 +80,23 @@ public class ProdutoTest {
         assertEquals(2, lista.size());
         assertEquals("A1", lista.get(0).getCodigo());
         assertEquals("A2", lista.get(1).getCodigo());
+    }
+
+    @Test
+    public void alterarInexistente() {
+        Produto produto = criarProduto("A1", "Teclado", "120.00");
+        produtoDao.excluir(produto);
+
+        assertThrows(IllegalArgumentException.class, () -> produtoDao.alterar(produto));
+        assertEquals(0, produtoDao.buscarTodos().size());
+    }
+
+    @Test
+    public void alterarSemId() {
+        Produto produto = novoProduto("A1", "Teclado", "120.00");
+
+        assertThrows(IllegalArgumentException.class, () -> produtoDao.alterar(produto));
+        assertEquals(0, produtoDao.buscarTodos().size());
     }
 
     private Produto criarProduto(String codigo, String nome, String valor) {

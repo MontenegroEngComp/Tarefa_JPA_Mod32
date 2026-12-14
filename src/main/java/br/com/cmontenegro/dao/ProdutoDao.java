@@ -38,6 +38,10 @@ public class ProdutoDao implements IProdutoDao {
 
     @Override
     public Produto alterar(Produto produto) {
+        // Sem esta conferência, o merge cadastraria um produto novo.
+        if (produto.getId() == null || buscarPorId(produto.getId()) == null) {
+            throw new IllegalArgumentException("Para alterar, use um produto que está no banco");
+        }
         EntityManagerFactory entityManagerFactory =
                 Persistence.createEntityManagerFactory("ExemploJPA");
         EntityManager entityManager = entityManagerFactory.createEntityManager();
